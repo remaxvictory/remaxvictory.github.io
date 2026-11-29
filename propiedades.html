@@ -124,12 +124,23 @@ var T={
  en:{v:'for sale',r:'for rent',usd:' dollars',mes:' per month',d:['bedroom','bedrooms'],b:['bathroom','bathrooms'],hb:['half bathroom','half bathrooms'],q:['parking space','parking spaces'],cm:' m² built area',tm:' m² lot',tt:' m² total area',al:'HOA fee: ',f:'Photos: ',o:'Option ',sep:','},
  fr:{v:'à vendre',r:'à louer',usd:' dollars',mes:' par mois',d:['chambre','chambres'],b:['salle de bain','salles de bain'],hb:['demi salle de bain','demi salles de bain'],q:['place de parking','places de parking'],cm:' m² de surface construite',tm:' m² de terrain',tt:' m² au total',al:'Charges : ',f:'Photos : ',o:'Option ',sep:' '}};
 function num(n,l){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,T[l].sep)}
-function precio(p,l){return num(p.p,l)+T[l].usd+(p.op==='r'?T[l].mes:'')}
+// WhatsApp subraya como teléfono los números de 7 cifras: desde 1 millón se usa la palabra, sin redondear
+function millon(n,l){
+ var d=String(n/1e6);if(l!=='en')d=d.replace('.',',');
+ return d+(l==='en'?' million':l==='fr'?(n<2e6?' million':' millions'):(n===1e6?' millón':' millones'));
+}
+function dinero(n,l){
+ if(n<1e6)return num(n,l)+T[l].usd;
+ if(l==='es'&&n%1000)return Math.floor(n/1e6)+(n<2e6?' millón ':' millones ')+num(n%1e6,l)+T[l].usd;
+ return millon(n,l)+(l==='en'?'':' de')+T[l].usd;
+}
+function area(n,l,t){return n<1e6?num(n,l)+t:millon(n,l)+(l==='en'?'':' de')+t}
+function precio(p,l){return dinero(p.p,l)+(p.op==='r'?T[l].mes:'')}
 function cant(n,par){return n+' '+par[n===1?0:1]}
 function lugar(p){return p.s?p.s+', '+p.c:p.c}
 function titulo(p,l){return p.t[l]+' '+T[l][p.op]}
 function cuartos(p,l){var t=T[l],a=[];if(p.d)a.push(cant(p.d,t.d));if(p.b)a.push(cant(p.b,t.b));if(p.hb)a.push(cant(p.hb,t.hb));if(p.q)a.push(cant(p.q,t.q));return a.join(' · ')}
-function areas(p,l){var t=T[l],a=[];if(p.cm)a.push(num(p.cm,l)+t.cm);if(p.tm)a.push(num(p.tm,l)+t.tm);if(p.tt)a.push(num(p.tt,l)+t.tt);return a.join(' · ')}
+function areas(p,l){var t=T[l],a=[];if(p.cm)a.push(area(p.cm,l,t.cm));if(p.tm)a.push(area(p.tm,l,t.tm));if(p.tt)a.push(area(p.tt,l,t.tt));return a.join(' · ')}
 function texto(p,l,n){
  var t=T[l],a=[p.i+' *'+(n?t.o+n+': ':'')+titulo(p,l)+'*','📍 '+lugar(p),'💰 '+precio(p,l)],x=cuartos(p,l),y=areas(p,l);
  if(x)a.push('🛏️ '+x);
